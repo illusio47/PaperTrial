@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import axios from "axios";
-import { useAuth } from "../../context/AuthContext";
+// import axios from "axios";
+// import { useAuth } from "../../context/AuthContext";
 import { BookOpen, Mail, Lock, AlertCircle, Loader2, ArrowLeft } from "lucide-react";
 
 export default function Login() {
@@ -13,7 +13,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  // const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -23,33 +23,47 @@ export default function Login() {
     });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
+  // const handleSubmit = async (e) => {
+  //   e.preventDefault();
+  //   setLoading(true);
+  //  // setError("");
+  //  setTimeout(() => {
+  //   navigate("/user/dashboard");
+  // }, 1000);
 
-    try {
-      const res = await axios.post(
-        "http://localhost:5000/api/auth/login",
-        form
-      );
+  //   try {
+  //     const res = await axios.post(
+  //       "http://localhost:5000/api/auth/login",
+  //       form
+  //     );
 
-      login(res.data.user, res.data.token);
+  //     login(res.data.user, res.data.token);
 
-      if (res.data.user.role === "admin") {
-        navigate("/admin/dashboard");
-      } else {
-        navigate("/");
-      }
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Invalid email or password"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  //     if (res.data.user.role === "admin") {
+  //       navigate("/admin/dashboard");
+  //     } else {
+  //       navigate("/");
+  //     }
+  //   } catch (err) {
+  //     setError(
+  //       err.response?.data?.message ||
+  //       "Invalid email or password"
+  //     );
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
+  const handleSubmit = (e) => {
+  e.preventDefault();
+
+  setLoading(true);
+
+  setTimeout(() => {
+    setLoading(false);
+    navigate("/user/dashboard");
+  }, 1000);
+};
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-12 relative overflow-hidden font-sans">
@@ -91,7 +105,7 @@ export default function Login() {
         )}
 
         {/* 4. DRIVEN CORE SECURE LOGIN FORM */}
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form className="space-y-5">
           
           {/* Email input component */}
           <div>
@@ -108,7 +122,7 @@ export default function Login() {
                 value={form.email}
                 onChange={handleChange}
                 placeholder="student@campus.com"
-                required
+                
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition text-sm font-medium"
               />
             </div>
@@ -134,7 +148,7 @@ export default function Login() {
                 value={form.password}
                 onChange={handleChange}
                 placeholder="••••••••"
-                required
+                
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition text-sm font-medium"
               />
             </div>
@@ -142,19 +156,14 @@ export default function Login() {
 
           {/* 5. EMERALD SUBMIT ACTION */}
           <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold text-sm transition duration-200 shadow-md shadow-emerald-600/10 flex items-center justify-center gap-2 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
+            type="button"
+            onClick={() => navigate("/user/dashboard")}
+            className="w-full mt-3 bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl font-bold transition"
           >
-            {loading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Verifying Security Token...</span>
-              </>
-            ) : (
-              <span>Sign In</span>
-            )}
+            Login
           </button>
+
+          
 
         </form>
 

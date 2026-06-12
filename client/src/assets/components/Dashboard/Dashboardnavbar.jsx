@@ -1,4 +1,7 @@
-function Dashboardnavbar() {
+import { Link } from 'react-router-dom';
+import { BookOpen, Search, User, ShoppingBag, Calendar, Heart } from 'lucide-react';
+
+function Dashboardnavbar({searchTitle, setSearchTitle}) {
     return (
       <nav className="bg-white border-b border-slate-200/80 sticky top-0 z-50 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

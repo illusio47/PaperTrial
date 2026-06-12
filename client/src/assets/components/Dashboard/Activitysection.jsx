@@ -1,4 +1,5 @@
-function Activitysection() {
+import { Clock } from 'lucide-react';
+function Activitysection({ activities }) {
     return (
                 <section className="bg-white rounded-2xl border border-slate-200/60 p-6 shadow-sm">
           <div className="flex items-center gap-2 pb-4 border-b border-slate-100 mb-4">

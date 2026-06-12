@@ -1,4 +1,4 @@
-import Dashboardnav from '../components/Dashboard/Dashboardnav';
+import Dashboardnavbar from '../components/Dashboard/Dashboardnavbar';
 import DashboardHero from '../components/Dashboard/DashboardHero';
 import Quickactions from '../components/Dashboard/Quickactions';
 import Categoriessection from '../components/Dashboard/Categoriessection';
@@ -63,7 +63,7 @@ export default function UserDashboard() {
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col" >
       
       {/* ==================== 1. NAVBAR ==================== */}
-     <Dashboardnav searchTitle={searchTitle} setSearchTitle={setSearchTitle} />
+     <Dashboardnavbar searchTitle={searchTitle} setSearchTitle={setSearchTitle} />
 
       {/* ==================== 2. HERO SECTION ==================== */}
       <DashboardHero />

@@ -1,4 +1,6 @@
-function Marketplacegrid() {
+import { Heart, Star } from 'lucide-react';
+import { Link } from 'react-router-dom';
+function Marketplacegrid({ bookListings, selectedCategory, searchTitle, priceRange, listingType }) {
     return (
             <div className="lg:col-span-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200/60 mb-6 gap-3">

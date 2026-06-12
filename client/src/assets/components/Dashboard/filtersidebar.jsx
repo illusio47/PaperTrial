@@ -1,4 +1,5 @@
-function Filtersidebar({ categories, selectedCategory, setSelectedCategory }) {
+import { Sliders } from 'lucide-react';
+function Filtersidebar({ categories, selectedCategory, setSelectedCategory ,searchTitle, listingType, setListingType, priceRange, setPriceRange}) {
     return (
         <aside className="bg-white rounded-2xl border border-slate-200/60 p-5 shadow-sm lg:sticky lg:top-20">
             <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">

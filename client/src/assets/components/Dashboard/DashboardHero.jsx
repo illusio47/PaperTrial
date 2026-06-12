@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { Sparkles, Compass, PlusCircle } from "lucide-react";
 function DashboardHero() {
     return (
     <header className="bg-gradient-to-br from-teal-800 via-teal-900 to-slate-900 text-white relative overflow-hidden">

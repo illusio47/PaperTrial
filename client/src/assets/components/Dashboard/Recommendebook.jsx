@@ -1,4 +1,6 @@
-function Recommendebook() {
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+
+function Recommendebook({ recommendedBooks }) {
     return (
                <section className="my-16 bg-slate-900 rounded-3xl p-6 sm:p-8 text-white relative overflow-hidden shadow-xl">
           <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>

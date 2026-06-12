@@ -72,12 +72,36 @@ export default function AddBook() {
             </div>
 
             <div>
+             <label className="block mb-2 font-medium">
+               Listing Type
+                </label>
+
+              <select className="w-full border rounded-lg px-4 py-3">
+                <option value="sale">Sell Only</option>
+                <option value="rent">Rent Only</option>
+                <option value="both">Sell & Rent</option>
+              </select>
+            </div>
+
+            <div>
               <label className="block mb-2 font-medium">
                 Price (₹)
               </label>
               <input
                 type="number"
                 placeholder="250"
+                className="w-full border rounded-lg px-4 py-3"
+              />
+            </div>
+
+            <div>
+              <label className="block mb-2 font-medium">
+                Rent Price (₹ / day)
+              </label>
+
+              <input
+                type="number"
+                placeholder="20"
                 className="w-full border rounded-lg px-4 py-3"
               />
             </div>
@@ -116,13 +140,21 @@ export default function AddBook() {
               />
             </div>
 
-            <button
-              type="submit"
-              className="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-semibold"
-            >
-              Publish Listing
-            </button>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                className="w-full border border-slate-300 py-3 rounded-lg"
+              >
+                Cancel
+              </button>
 
+              <button
+                type="submit"
+                className="w-full bg-orange-500 text-white py-3 rounded-lg"
+              >
+                Publish Listing
+              </button>
+            </div>
           </form>
         </div>
       </div>

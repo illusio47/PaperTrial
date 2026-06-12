@@ -1,3 +1,5 @@
+import {PlusCircle, Grid, ShoppingBag, Calendar, Heart, HelpCircle} from 'lucide-react';
+import { Link } from 'react-router-dom';
 function Quickactions() {
     return (
         <section className="mb-12">
