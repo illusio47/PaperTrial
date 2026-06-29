@@ -4,7 +4,7 @@ import { Search, BookOpen, ShoppingBag, Calendar, RefreshCw, Star, ArrowRight, S
 import Categories from '../components/Categories';
 import Description from '../components/Description';
 import Productgrid from '../components/Productgrid';
-import Banner from '../components/Banner';
+// import Banner from '../components/Banner';
 import Hero from '../components/Hero';
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -37,7 +37,7 @@ export default function Home() {
       <Productgrid book={featuredBooks} />
 
       {/* 5. BENEFITS AND IMPACT BANNER */}
-      <Banner />
+      {/* <Banner /> */}
 
     </div>
   );

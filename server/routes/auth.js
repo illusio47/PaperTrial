@@ -1,110 +1,262 @@
-// Import Express for routing.
 const express = require('express');
-// Import bcrypt for password hashing.
 const bcrypt = require('bcryptjs');
-// Import JWT for token creation.
 const jwt = require('jsonwebtoken');
-// Import database connection pool.
 const db = require('../config/db');
+const logActivity = require("../utils/activityLogger");
 
-// Create a router instance for auth routes.
 const router = express.Router();
 
-// Handle user registration.
+/*
+|--------------------------------------------------------------------------
+| Register User
+|--------------------------------------------------------------------------
+*/
 router.post('/register', async (req, res) => {
-  // Wrap logic in try/catch for error handling.
   try {
-    // Read expected fields from request body.
-    const { name, email, password, role } = req.body;
+    const { name, email, password, phone, address } = req.body;
 
-    // Validate required fields.
     if (!name || !email || !password) {
-      // Return 400 if any required field is missing.
-      return res.status(400).json({ message: 'Name, email, password required' });
+      return res.status(400).json({
+        message: 'Name, email and password are required',
+      });
     }
 
-    // Check if the email already exists.
-    const [existing] = await db.query('SELECT id FROM users WHERE email = ?', [email]);
-    // If a record exists, reject the request.
-    if (existing.length > 0) {
-      return res.status(409).json({ message: 'Email already registered' });
-    }
-
-    // Hash the plaintext password.
-    const passwordHash = await bcrypt.hash(password, 10);
-    // Use provided role or default to buyer.
-    const userRole = role || 'buyer';
-
-    // Insert the new user into the database.
-    const [result] = await db.query(
-      'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-      [name, email, passwordHash, userRole]
-    );
-
-    // Create a JWT for the new user.
-    const token = jwt.sign({ id: result.insertId, role: userRole }, process.env.JWT_SECRET, {
-      // Set token expiration.
-      expiresIn: '7d',
-    });
-
-    // Return the token to the client.
-    return res.status(201).json({ token });
-  } catch (error) {
-    // Return 500 on unexpected errors.
-    return res.status(500).json({ message: 'Register failed', error: error.message });
-  }
-});
-
-// Handle user login.
-router.post('/login', async (req, res) => {
-  // Wrap logic in try/catch for error handling.
-  try {
-    // Read login fields from request body.
-    const { email, password } = req.body;
-
-    // Validate required fields.
-    if (!email || !password) {
-      // Return 400 if any required field is missing.
-      return res.status(400).json({ message: 'Email and password required' });
-    }
-
-    // Fetch the user record by email.
-    const [rows] = await db.query(
-      'SELECT id, name, email, password, role FROM users WHERE email = ?',
+    // Check if email already exists
+    const [existingUser] = await db.query(
+      'SELECT user_id FROM Users WHERE email = ?',
       [email]
     );
 
-    // Reject if the user does not exist.
-    if (rows.length === 0) {
-      return res.status(401).json({ message: 'Invalid credentials' });
+    if (existingUser.length > 0) {
+      return res.status(409).json({
+        message: 'Email already registered',
+      });
     }
 
-    // Use the first matching user row.
-    const user = rows[0];
-    // Compare the provided password to the stored hash.
-    const match = await bcrypt.compare(password, user.password);
+    // Hash password
+    const passwordHash = await bcrypt.hash(password, 10);
 
-    // Reject if the password does not match.
-    if (!match) {
-      return res.status(401).json({ message: 'Invalid credentials' });
-    }
+    // Insert user
+    const [result] = await db.query(
+      `INSERT INTO Users
+      (full_name, email, password_hash, phone, address)
+      VALUES (?, ?, ?, ?, ?)`,
+      [
+        name,
+        email,
+        passwordHash,
+        phone || null,
+        address || null,
+      ]
+    );
+    await logActivity(result.insertId,
+    "REGISTER",
+    `${name} registered.`);
 
-    // Create a JWT for the authenticated user.
-    const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
-      // Set token expiration.
-      expiresIn: '7d',
-    });
+    // Generate JWT
+    const token = jwt.sign(
+      {
+        id: result.insertId,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: '7d',
+      }
+    );
 
-    // Return token and user profile data.
-    return res.json({
+    res.status(201).json({
+      message: 'User registered successfully',
       token,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: {
+        id: result.insertId,
+        name,
+        email,
+      },
     });
   } catch (error) {
-    // Return 500 on unexpected errors.
-    return res.status(500).json({ message: 'Login failed', error: error.message });
+    console.error(error);
+
+    res.status(500).json({
+      message: 'Registration failed',
+      error: error.message,
+    });
   }
 });
 
-// Export the router to be mounted by the app.
+/*
+|--------------------------------------------------------------------------
+| Login User
+|--------------------------------------------------------------------------
+*/
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        message: 'Email and password are required',
+      });
+    }
+
+    // Get user
+    const [rows] = await db.query(
+      `SELECT
+    u.user_id,
+    u.full_name,
+    u.email,
+    u.password_hash,
+    ar.role_name
+FROM Users u
+LEFT JOIN User_Admin_Roles uar
+    ON u.user_id = uar.user_id
+LEFT JOIN Admin_Roles ar
+    ON uar.role_id = ar.role_id
+WHERE u.email = ?`
+,
+      [email]
+    );
+
+    if (rows.length === 0) {
+      return res.status(401).json({
+        message: 'Invalid email or password',
+      });
+    }
+    
+    const user = rows[0];
+    
+    // Compare password
+    const match = await bcrypt.compare(
+      password,
+      user.password_hash
+    );
+    
+    if (!match) {
+      return res.status(401).json({
+        message: 'Invalid email or password',
+      });
+    }
+    await logActivity(user.user_id, "LOGIN", `${user.full_name} logged in.`);
+
+    // Generate JWT
+    const token = jwt.sign(
+      {
+        id: user.user_id,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: '7d',
+      }
+    );
+
+    // Store JWT in HttpOnly Cookie
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: false,       // change to true after deploying with HTTPS
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+    });
+
+    res.status(200).json({
+      message: "Login successful",
+      user: {
+        id: user.user_id,
+        name: user.full_name,
+        email: user.email,
+        role: user.role_name,
+        phone: user.phone,
+        profile_image: user.profile_image,
+        address: user.address,
+      },
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      message: 'Login failed',
+      error: error.message,
+    });
+  }
+});
+
+router.post("/logout", (req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: false, // true in production with HTTPS
+  });
+
+  res.status(200).json({
+    message: "Logged out successfully",
+  });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Get Current User
+|--------------------------------------------------------------------------
+*/
+router.get("/me", async (req, res) => {
+  try {
+
+    const token = req.cookies.token;
+
+    if (!token) {
+      return res.status(401).json({
+        message: "Not authenticated",
+      });
+    }
+
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
+
+    const [rows] = await db.query(
+      `
+      SELECT
+        u.user_id,
+        u.full_name,
+        u.email,
+        u.phone,
+        u.profile_image,
+        u.address,
+        ar.role_name
+      FROM Users u
+      LEFT JOIN User_Admin_Roles uar
+        ON u.user_id = uar.user_id
+      LEFT JOIN Admin_Roles ar
+        ON uar.role_id = ar.role_id
+      WHERE u.user_id = ?
+      `,
+      [decoded.id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    const user = rows[0];
+
+    res.json({
+      id: user.user_id,
+      name: user.full_name,
+      email: user.email,
+      phone: user.phone,
+      profile_image: user.profile_image,
+      address: user.address,
+      role: user.role_name,
+    });
+
+  } catch (err) {
+
+    return res.status(401).json({
+      message: "Invalid token",
+    });
+
+  }
+});
+
 module.exports = router;

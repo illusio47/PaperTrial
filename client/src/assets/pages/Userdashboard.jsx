@@ -6,10 +6,11 @@ import Filtersidebar from '../components/Dashboard/filtersidebar';
 import Marketplacegrid from '../components/Dashboard/Marketplacegrid';
 import Recommendebook from '../components/Dashboard/Recommendebook';
 import Activitysection from '../components/Dashboard/Activitysection';
-import Footer from '../components/Footer';
+import Footer from '../components/Shared/Footer';
 
 
-
+import api from "../../api/axios";
+import { useEffect } from "react";
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { 
@@ -28,14 +29,7 @@ export default function UserDashboard() {
   const [listingType, setListingType] = useState('Both');
 
   // Dummy Book Data Arrays
-  const bookListings = [
-    { id: 1, title: 'Introduction to Algorithms', author: 'Thomas H. Cormen', category: 'Computer Science', condition: 'Like New', price: 550, rentPrice: 15, seller: 'Rahul Sharma', rating: 5, image: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400' },
-    { id: 2, title: 'Standard Engineering Mathematics', author: 'H.K. Dass', category: 'Engineering', condition: 'Good', price: 420, rentPrice: 12, seller: 'Priya Patel', rating: 4, image: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400' },
-    { id: 3, title: 'Robbins Basic Pathology', author: 'Vinay Kumar', category: 'Medical', condition: 'Excellent', price: 1200, rentPrice: 35, seller: 'Dr. Aman Verma', rating: 5, image: 'https://images.unsplash.com/photo-1581093458791-9f3c3900df4b?auto=format&fit=crop&q=80&w=400' },
-    { id: 4, title: 'Principles of Corporate Finance', author: 'Richard Brealey', category: 'Business', condition: 'Fair', price: 310, rentPrice: 10, seller: 'Sneha Mehta', rating: 3, image: 'https://images.unsplash.com/photo-1614849963640-9cc74b2a826f?auto=format&fit=crop&q=80&w=400' },
-    { id: 5, title: 'The Silent Patient', author: 'Alex Michaelides', category: 'Novels', condition: 'Like New', price: 180, rentPrice: 8, seller: 'Kabir Das', rating: 4, image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400' },
-    { id: 6, title: 'Quantitative Aptitude for Competitive Exams', author: 'R.S. Aggarwal', category: 'Competitive Exams', condition: 'Good', price: 290, rentPrice: 9, seller: 'Ananya Nair', rating: 4, image: 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=400' },
-  ];
+  const [bookListings, setBookListings] = useState([]);
 
   const recommendedBooks = [
     { id: 101, title: 'Clean Code', author: 'Robert C. Martin', price: 400, rentPrice: 14, rating: 5, image: 'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&q=80&w=400' },
@@ -58,6 +52,25 @@ export default function UserDashboard() {
     { id: 3, text: "Listed 'Data Structures & Algorithms' for rent", status: "Listing Active", time: "3 days ago" },
     { id: 4, text: "Returned rented textbook 'Macroeconomics' to campus hub", status: "Return Confirmed", time: "1 week ago" }
   ];
+
+  useEffect(() => {
+  const fetchBooks = async () => {
+    try {
+      const res = await api.get(
+        "http://localhost:5000/api/books"
+      );
+
+      console.log(res.data);
+
+      setBookListings(res.data);
+
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  fetchBooks();
+}, []);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans flex flex-col" >

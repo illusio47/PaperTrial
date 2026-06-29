@@ -247,3 +247,25 @@ CREATE TABLE Featured_Listings (
     status ENUM('ACTIVE','EXPIRED'),
     FOREIGN KEY (listing_id) REFERENCES Book_Listings(listing_id)
 );
+
+CREATE TABLE Activity_Log (
+    activity_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NULL,
+    activity_type ENUM(
+        'REGISTER',
+        'LOGIN',
+        'BOOK_ADDED',
+        'BOOK_UPDATED',
+        'BOOK_DELETED',
+        'BOOK_PURCHASED',
+        'BOOK_RENTED',
+        'BOOK_RETURNED',
+        'ORDER_PLACED',
+        'REVIEW_ADDED',
+        'REPORT_CREATED',
+        'REPORT_RESOLVED'
+    ),
+    description VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES Users(user_id) ON DELETE SET NULL
+);

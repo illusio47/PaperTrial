@@ -5,76 +5,147 @@ const db = require('../config/db');
 // Import auth middleware for protected routes.
 const authMiddleware = require('../middleware/authMiddleware');
 
+const logActivity = require("../utils/activityLogger");
+
 // Create a router instance for rental routes.
 const router = express.Router();
 
-// Protected: create rental.
-router.post('/', authMiddleware, async (req, res) => {
-  // Wrap logic in try/catch for error handling.
+router.post("/", async (req, res) => {
   try {
-    // Read required fields from request body.
-    const { book_id, start_date, due_date, fee } = req.body;
 
-    // Validate required fields.
-    if (!book_id || !start_date || !due_date || !fee) {
-      // Return 400 if required fields are missing.
-      return res.status(400).json({ message: 'book_id, start_date, due_date, fee required' });
-    }
+    const {
+      renter_id,
+      listing_id,
+      start_date,
+      due_date
+    } = req.body;
 
-    // Insert a new rental for the authenticated buyer.
-    const [result] = await db.query(
-      'INSERT INTO rentals (buyer_id, book_id, start_date, due_date, fee) VALUES (?, ?, ?, ?, ?)',
-      [req.user.id, book_id, start_date, due_date, fee]
+    const [[listing]] = await db.query(
+      `
+      SELECT rental_price_per_day
+      FROM Book_Listings
+      WHERE listing_id = ?
+      `,
+      [listing_id]
     );
 
-    // Return new rental id.
-    return res.status(201).json({ id: result.insertId });
+    if (!listing) {
+      return res.status(404).json({
+        message: "Listing not found"
+      });
+    }
+
+    const start = new Date(start_date);
+    const end = new Date(due_date);
+
+    const days =
+      Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+
+    const totalFee =
+      days * listing.rental_price_per_day;
+
+    const [result] = await db.query(
+      `
+      INSERT INTO Rentals
+      (
+        renter_id,
+        listing_id,
+        start_date,
+        due_date,
+        rental_fee,
+        rental_status
+      )
+      VALUES (?, ?, ?, ?, ?, 'ACTIVE')
+      `,
+      [
+        renter_id,
+        listing_id,
+        start_date,
+        due_date,
+        totalFee
+      ]
+    );
+    await logActivity(
+    renter_id,
+    "BOOK_RENTED",
+    `${userName} rented "${bookTitle}".`
+);
+
+    res.status(201).json({
+      message: "Rental created successfully",
+      rentalId: result.insertId
+    });
+
   } catch (error) {
-    // Return 500 on unexpected errors.
-    return res.status(500).json({ message: 'Failed to create rental', error: error.message });
+
+    res.status(500).json({
+      message: "Failed to create rental",
+      error: error.message
+    });
+
   }
 });
 
 // Protected: return a rental.
-router.post('/:id/return', authMiddleware, async (req, res) => {
-  // Wrap logic in try/catch for error handling.
+router.post("/:id/return", async (req, res) => {
   try {
-    // Read rental id from route params.
-    const rentalId = req.params.id;
 
-    // Update rental status to returned for the authenticated buyer.
-    const [result] = await db.query(
-      'UPDATE rentals SET status = ? WHERE id = ? AND buyer_id = ?',
-      ['returned', rentalId, req.user.id]
+    await db.query(
+      `
+      UPDATE Rentals
+      SET rental_status = 'RETURNED'
+      WHERE rental_id = ?
+      `,
+      [req.params.id]
     );
 
-    // If no rows changed, rental was not found.
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Rental not found' });
-    }
+    res.json({
+      message: "Rental returned"
+    });
 
-    // Return success message.
-    return res.json({ message: 'Rental returned' });
   } catch (error) {
-    // Return 500 on unexpected errors.
-    return res.status(500).json({ message: 'Failed to return rental', error: error.message });
+
+    res.status(500).json({
+      message: "Failed to return rental",
+      error: error.message
+    });
+
   }
 });
 
 // Protected: list rentals.
-router.get('/', authMiddleware, async (req, res) => {
-  // Wrap logic in try/catch for error handling.
+router.get("/:userId", async (req, res) => {
   try {
-    // Fetch rentals for the authenticated buyer.
-    const [rows] = await db.query(
-      'SELECT * FROM rentals WHERE buyer_id = ? ORDER BY id DESC',
-      [req.user.id]
+
+    const [rentals] = await db.query(
+      `
+      SELECT
+        r.rental_id,
+        r.start_date,
+        r.due_date,
+        r.rental_fee,
+        r.rental_status,
+        b.title
+      FROM Rentals r
+      JOIN Book_Listings bl
+        ON r.listing_id = bl.listing_id
+      JOIN Books b
+        ON bl.book_id = b.book_id
+      WHERE r.renter_id = ?
+      ORDER BY r.created_at DESC
+      `,
+      [req.params.userId]
     );
-    // Return rentals list.
-    return res.json(rows);
+
+    res.json(rentals);
+
   } catch (error) {
-    // Return 500 on unexpected errors.
-    return res.status(500).json({ message: 'Failed to fetch rentals', error: error.message });
+
+    res.status(500).json({
+      message: "Failed to fetch rentals",
+      error: error.message
+    });
+
   }
 });
 

@@ -1,40 +1,87 @@
+import { useState, useEffect } from "react";
+import api from "../../api/axios";
+
 import { ArrowRight } from 'lucide-react';
 import BookCard from '../components/BookCard';
-//import { featuredBooks } from '../pages/home'; // Importing mock data from home page for demonstration
+
 function Productgrid() {
+  const [featuredBooks, setFeaturedBooks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+  const fetchBooks = async () => {
+    try {
+      const res = await api.get("http://localhost:5000/api/books");
 
-    const featuredBooks = [
-    { id: 1, title: 'Introduction to Algorithms', author: 'Thomas H. Cormen', price: 450, type: 'Buy', condition: 'Like New', rating: 4.8, image: 'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?auto=format&fit=crop&q=80&w=400' },
-    { id: 2, title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', price: 80, type: 'Rent', condition: 'Good', rating: 4.5, image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&q=80&w=400' },
-    { id: 3, title: 'Cracking the Coding Interview', author: 'Gayle Laakmann McDowell', price: 600, type: 'Buy', condition: 'Fair', rating: 4.9, image: 'https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&q=80&w=400' },
-    { id: 4, title: 'Sapiens: A Brief History of Humankind', author: 'Yuval Noah Harari', price: 120, type: 'Rent', condition: 'Excellent', rating: 4.7, image: 'https://images.unsplash.com/photo-1614849963640-9cc74b2a826f?auto=format&fit=crop&q=80&w=400' },
-  ];
+      setFeaturedBooks(res.data);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchBooks();
+}, []);
+
+if (loading) {
   return (
-     <section className="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-end mb-8">
-          <div>
-            <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Trending Handpicked Listings</h2>
-            <p className="text-slate-500 mt-1">Verified book quality from local sellers near you.</p>
+    <section className="max-w-7xl mx-auto py-20 text-center">
+      Loading books...
+    </section>
+  );
+}
+
+  return (
+    <section className="relative max-w-7xl mx-auto py-20 px-4 sm:px-6 lg:px-8 isolation-isolate overflow-hidden">
+      {/* PaperTrail Aurora Localization Styles */}
+      <style>{`
+        @keyframes aurora-pulse-slow {
+          0%, 100% { opacity: 0.15; transform: scale(1); }
+          50% { opacity: 0.25; transform: scale(1.08); }
+        }
+        .animate-aurora-glow-grid {
+          animation: aurora-pulse-slow 8s infinite ease-in-out;
+        }
+      `}</style>
+
+      {/* Decorative Technical Canvas Backdrop Layer */}
+      <div className="absolute inset-0 opacity-[0.02] bg-[linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none -z-10" />
+      <div className="absolute top-[20%] right-[-10%] w-[450px] h-[450px] rounded-full bg-gradient-to-br from-emerald-500/10 to-cyan-500/5 blur-[100px] pointer-events-none -z-10 animate-aurora-glow-grid" />
+
+      {/* Section Header Grid Module */}
+      <div className="flex flex-col sm:flex-row justify-between sm:items-end mb-10 pb-4 border-b border-slate-800/40 gap-4 relative z-10">
+        <div>
+          <div className="transform transition-transform duration-300 hover:scale-[1.01] self-start inline-block mb-2">
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm backdrop-blur-md">
+              Ecosystem Showcase
+            </span>
           </div>
-          <button className="hidden sm:flex items-center gap-1 text-emerald-600 hover:text-emerald-700 font-semibold transition group">
-            Explore All Listings <ArrowRight className="w-4 h-4 transition group-hover:translate-x-1" />
-          </button>
+          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight antialiased">
+            Trending Handpicked Listings
+          </h2>
+          <p className="text-slate-400 text-xs sm:text-sm font-medium mt-1">
+            Verified book quality from local sellers near you.
+          </p>
         </div>
-
-        {/* Book Card Component Layout Loop [cite: 6] */}
-
-        <BookCard book={featuredBooks}  />
         
-       
+        <button className="hidden sm:flex items-center gap-2 text-xs font-black uppercase tracking-widest text-emerald-400 hover:text-cyan-400 transition-colors duration-300 group">
+          <span>Explore All Listings</span> 
+          <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+        </button>
+      </div>
 
-        {/* Mobile Call-To-Action Element */}
-        <div className="mt-8 text-center sm:hidden">
-          <button className="w-full bg-slate-100 text-slate-700 font-medium py-3 rounded-xl hover:bg-slate-200 transition text-sm">
-            Explore All Listings
-          </button>
-        </div>
-      </section>
+      {/* Book Card Component Layout Loop */}
+      <div className="relative z-10">
+        <BookCard book={featuredBooks} />
+      </div>
 
+      {/* Mobile Call-To-Action Element */}
+      <div className="mt-10 text-center sm:hidden relative z-10">
+        <button className="w-full bg-slate-900/60 hover:bg-slate-800/80 text-slate-300 hover:text-white border border-slate-800 font-bold py-3.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all duration-300 backdrop-blur-md active:scale-[0.98]">
+          Explore All Listings
+        </button>
+      </div>
+    </section>
   );
 }
 

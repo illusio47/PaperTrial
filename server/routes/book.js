@@ -5,8 +5,16 @@ const db = require('../config/db');
 // Import auth middleware for protected routes.
 const authMiddleware = require('../middleware/authMiddleware');
 
+const logActivity = require("../utils/activityLogger");
+
 // Create a router instance for book routes.
 const router = express.Router();
+
+router.get('/test', (req, res) => {
+  res.json({
+    message: 'Book route working'
+  });
+});
 
 // Public: list all books (optionally filter by title/author).
 router.get('/', async (req, res) => {
@@ -18,12 +26,25 @@ router.get('/', async (req, res) => {
     const like = q ? `%${q}%` : null;
 
     // Run filtered or unfiltered query based on search term.
-    const [rows] = q
-      ? await db.query(
-          'SELECT * FROM books WHERE title LIKE ? OR author LIKE ? ORDER BY created_at DESC',
-          [like, like]
-        )
-      : await db.query('SELECT * FROM books ORDER BY created_at DESC');
+    const [rows] = await db.query(`
+      SELECT
+          bl.listing_id,
+          b.book_id,
+          b.title,
+          a.author_name,
+          bl.condition_type,
+          bl.selling_price,
+          bl.rental_price_per_day,
+          bl.status,
+          bl.listing_type,
+          b.description
+      FROM Book_Listings bl
+      JOIN Books b
+          ON bl.book_id = b.book_id
+      JOIN Authors a
+          ON b.author_id = a.author_id
+      ORDER BY bl.created_at DESC
+      `);
 
     // Return list of books.
     return res.json(rows);
@@ -38,64 +59,151 @@ router.get('/', async (req, res) => {
 
   }
 });
-
-// Protected: add a book (seller).
-router.post('/', authMiddleware, async (req, res) => {
-  // Wrap logic in try/catch for error handling.
+router.post("/", authMiddleware, async (req, res) => {
   try {
-    // Read expected fields from request body.
     const {
       title,
       author,
-      category,
       price,
       rent_price,
       type,
       book_condition,
-      description,
-      image_url,
+      description
     } = req.body;
 
-    // Validate required fields.
     if (!title || !author || !price) {
-      // Return 400 if required fields are missing.
-      return res.status(400).json({ message: 'Title, author, price required' });
+      return res.status(400).json({
+        message: "Title, Author and Price are required"
+      });
     }
 
-    // Insert the new book using the authenticated user as seller.
-    const [result] = await db.query(
-      `INSERT INTO books
-       (seller_id, title, author, category, price, rent_price, type, book_condition, description, image_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        // Use authenticated user id as seller_id.
-        req.user.id,
-        // Book title.
+    // Check if author exists
+    let [authors] = await db.query(
+      "SELECT author_id FROM Authors WHERE author_name = ?",
+      [author]
+    );
+
+    let authorId;
+
+    if (authors.length > 0) {
+      authorId = authors[0].author_id;
+    } else {
+      const [authorResult] = await db.query(
+        "INSERT INTO Authors (author_name) VALUES (?)",
+        [author]
+      );
+
+      authorId = authorResult.insertId;
+    }
+
+    // Insert book
+    const [bookResult] = await db.query(
+      `
+      INSERT INTO Books
+      (
         title,
-        // Book author.
-        author,
-        // Optional category.
-        category || null,
-        // Sale price.
-        price,
-        // Optional rent price.
-        rent_price || null,
-        // Optional listing type.
-        type || 'sale',
-        // Optional condition.
-        book_condition || 'good',
-        // Optional description.
-        description || null,
-        // Optional image URL.
-        image_url || null,
+        author_id,
+        description
+      )
+      VALUES (?, ?, ?)
+      `,
+      [
+        title,
+        authorId,
+        description || null
       ]
     );
 
-    // Return new book id.
-    return res.status(201).json({ id: result.insertId });
+    const bookId = bookResult.insertId;
+
+    // Insert listing
+    const [listingResult] = await db.query(
+      `
+      INSERT INTO Book_Listings
+      (
+        book_id,
+        seller_id,
+        condition_type,
+        selling_price,
+        rental_price_per_day,
+        listing_type,
+        quantity,
+        status
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        bookId,
+        req.user.id,
+        (book_condition || "GOOD").toUpperCase(),
+        price,
+        rent_price || null,
+        (type || "SELL").toUpperCase(),
+        1,
+        "ACTIVE"
+      ]
+    );
+    
+    await logActivity(req.user.id, "BOOK_ADDED", `Book added: ${title}`);
+
+    return res.status(201).json({
+      message: "Book added successfully",
+      listingId: listingResult.insertId
+    });
+
   } catch (error) {
-    // Return 500 on unexpected errors.
-    return res.status(500).json({ message: 'Failed to add book', error: error.message });
+
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Failed to add book",
+      error: error.message
+    });
+
+  }
+});
+
+router.get("/:id", async (req, res) => {
+  try {
+
+    const [rows] = await db.query(
+      `
+      SELECT
+        bl.listing_id,
+        b.title,
+        a.author_name,
+        bl.selling_price,
+        bl.rental_price_per_day,
+        bl.condition_type,
+        b.description,
+        u.full_name AS seller_name
+      FROM Book_Listings bl
+      JOIN Books b
+        ON bl.book_id = b.book_id
+      JOIN Authors a
+        ON b.author_id = a.author_id
+      JOIN Users u
+        ON bl.seller_id = u.user_id
+      WHERE bl.listing_id = ?
+      `,
+      [req.params.id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "Book not found"
+      });
+    }
+
+    res.json(rows[0]);
+
+  } catch (error) {
+
+    res.status(500).json({
+      message: "Failed to fetch book",
+      error: error.message
+    });
+
   }
 });
 
